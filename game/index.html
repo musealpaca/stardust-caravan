@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stardust Caravan — an open-world delivery adventure</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #10182b;
+    font-family: Georgia, "Times New Roman", serif; color: #f6ecd7; }
+  #wrap { position: relative; width: 100vw; height: 100vh; }
+  canvas#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: absolute; background: rgba(16, 22, 40, 0.82);
+    border: 2px solid rgba(232, 197, 122, 0.85); border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.08);
+    padding: 12px 16px; backdrop-filter: blur(3px); }
+  #titleCard { top: 16px; left: 16px; width: 340px; }
+  #titleCard h1 { font-size: 27px; letter-spacing: 1px; color: #ffd98a;
+    text-shadow: 0 2px 0 #6b4a1e, 0 4px 14px rgba(0,0,0,0.6); }
+  #titleCard .sub { font-size: 13px; font-style: italic; color: #cfe3ff; margin-top: 2px; }
+  #questBox { margin-top: 10px; border-top: 1px solid rgba(232,197,122,0.4); padding-top: 9px; }
+  #questBox .qhead { font-size: 12px; letter-spacing: 2px; color: #9fd8c9; text-transform: uppercase; }
+  #questName { font-size: 19px; color: #fff3d6; margin: 2px 0; }
+  #questDesc { font-size: 13.5px; line-height: 1.45; color: #e8e2cf; }
+  #questProg { margin-top: 7px; font-size: 13px; color: #ffd98a; }
+  .barOuter { height: 9px; border-radius: 5px; background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.25); overflow: hidden; margin-top: 4px; }
+  .barInner { height: 100%; border-radius: 5px; transition: width 0.25s; }
+  #questBar { background: linear-gradient(90deg, #e8a33d, #ffd98a); width: 0%; }
+  #compass { top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 22px;
+    font-size: 15px; letter-spacing: 6px; color: #ffe9bb; border-radius: 999px; }
+  #compass b { color: #ff9d6b; }
+  #clock { top: 58px; left: 50%; transform: translateX(-50%); padding: 4px 16px;
+    font-size: 13px; color: #cfe3ff; border-radius: 999px; }
+  #mapCard { top: 16px; right: 16px; width: 252px; padding: 10px; text-align: center; }
+  #mapCard .mhead { font-size: 12px; letter-spacing: 2px; color: #9fd8c9; margin-bottom: 6px; }
+  canvas#minimap { width: 228px; height: 172px; border-radius: 9px;
+    border: 1px solid rgba(232,197,122,0.7); display: block; margin: 0 auto; }
+  #mapCard .mfoot { font-size: 12px; color: #e8e2cf; margin-top: 6px; }
+  #status { left: 16px; bottom: 16px; width: 330px; }
+  .statRow { display: flex; align-items: center; gap: 9px; margin: 5px 0; font-size: 13px; }
+  .statRow .lab { width: 74px; color: #cfe3ff; letter-spacing: 1px; }
+  .statRow .barOuter { flex: 1; margin-top: 0; }
+  #hpBar { background: linear-gradient(90deg, #c94f4f, #ff9d6b); width: 86%; }
+  #stBar { background: linear-gradient(90deg, #3f9d7a, #9fe8c0); width: 72%; }
+  #xpBar { background: linear-gradient(90deg, #6b7fd7, #b9c6ff); width: 44%; }
+  #bag { display: flex; gap: 8px; margin-top: 9px; }
+  .slot { flex: 1; text-align: center; background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(232,197,122,0.55); border-radius: 9px; padding: 6px 2px; }
+  .slot .ic { font-size: 19px; line-height: 1.1; }
+  .slot .ct { font-size: 12px; color: #ffd98a; }
+  .slot .nm { font-size: 10.5px; color: #cfe3ff; }
+  #help { right: 16px; bottom: 16px; width: 252px; font-size: 12.5px; line-height: 1.65; color: #e8e2cf; }
+  #help b { color: #ffd98a; font-family: monospace; font-size: 12px;
+    background: rgba(255,255,255,0.12); border-radius: 4px; padding: 0 5px; }
+  #dialog { left: 50%; bottom: 26px; transform: translateX(-50%); width: 640px; max-width: 92vw;
+    display: none; padding: 14px 20px 12px; }
+  #dialog .who { font-size: 13px; letter-spacing: 2px; color: #9fd8c9; text-transform: uppercase; }
+  #dialog .line { font-size: 18px; line-height: 1.5; color: #fff6e0; margin-top: 3px; }
+  #dialog .next { font-size: 12px; color: #ffd98a; text-align: right; margin-top: 5px; }
+  #toast { top: 108px; left: 50%; transform: translateX(-50%); padding: 9px 26px;
+    font-size: 17px; color: #fff3d6; border-radius: 999px; display: none; text-align: center; }
+  #bigmap { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(8, 12, 24, 0.55); }
+  #bigmap .sheet { background: linear-gradient(160deg, #f3e3bd, #e6cf9e); color: #4a3820;
+    border: 3px solid #8a6a35; border-radius: 18px; padding: 18px 22px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.65); text-align: center; }
+  #bigmap h2 { font-size: 25px; letter-spacing: 2px; color: #5d4423; }
+  #bigmap .cap { font-size: 13px; font-style: italic; color: #7a5f36; margin: 2px 0 10px; }
+  canvas#bigcanvas { border: 2px solid #8a6a35; border-radius: 10px; display: block; width: 740px; height: 471px; }
+  #bigmap .legend { display: flex; gap: 18px; justify-content: center; margin-top: 10px;
+    font-size: 13px; color: #5d4423; flex-wrap: wrap; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(5,8,18,0.42) 100%); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="vignette"></div>
+
+  <div class="panel" id="titleCard">
+    <h1>✦ Stardust Caravan</h1>
+    <div class="sub">Ride the whole valley. Light every beacon before the comet returns.</div>
+    <div id="questBox">
+      <div class="qhead">◆ Main Quest</div>
+      <div id="questName">A Parcel for the Market</div>
+      <div id="questDesc">Carry Mira's parcel across the river road to the Lantern Market.</div>
+      <div id="questProg">Objective 420 m · follow the golden route</div>
+      <div class="barOuter"><div class="barInner" id="questBar"></div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="compass">W &nbsp;·&nbsp; <b>N</b> &nbsp;·&nbsp; E &nbsp;·&nbsp; S</div>
+  <div class="panel" id="clock">☀ Day 1 · 09:24 · Clear skies over the valley</div>
+  <div class="panel" id="toast"></div>
+
+  <div class="panel" id="mapCard">
+    <div class="mhead">✦ VALLEY MAP — press M</div>
+    <canvas id="minimap" width="456" height="344"></canvas>
+    <div class="mfoot" id="mapFoot">◆ objective · ✦ beacon · ⌂ market · ▲ snowpeak</div>
+  </div>
+
+  <div class="panel" id="status">
+    <div class="statRow"><span class="lab">♥ Health</span>
+      <div class="barOuter"><div class="barInner" id="hpBar"></div></div><span id="hpNum">86</span></div>
+    <div class="statRow"><span class="lab">⚡ Stamina</span>
+      <div class="barOuter"><div class="barInner" id="stBar"></div></div><span id="stNum">72</span></div>
+    <div class="statRow"><span class="lab">★ Level 4</span>
+      <div class="barOuter"><div class="barInner" id="xpBar"></div></div><span>44%</span></div>
+    <div id="bag">
+      <div class="slot"><div class="ic">✦</div><div class="ct" id="bagDust">× 3</div><div class="nm">stardust</div></div>
+      <div class="slot"><div class="ic">▣</div><div class="ct" id="bagParcel">× 1</div><div class="nm">parcel</div></div>
+      <div class="slot"><div class="ic">❀</div><div class="ct" id="bagHerb">× 5</div><div class="nm">moonherb</div></div>
+      <div class="slot"><div class="ic">♞</div><div class="ct" id="bagRide">on foot</div><div class="nm">Pacha</div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="help">
+    <b>W A S D</b> walk / ride &nbsp; <b>Shift</b> gallop<br>
+    <b>E</b> talk · deliver · light beacon<br>
+    <b>F</b> mount Pacha the alpaca &nbsp; <b>M</b> map<br>
+    <b>Mouse</b> aim lantern &nbsp; <b>Click</b> pulse<br>
+    <b>T</b> pass time &nbsp; <b>R</b> rain shower
+  </div>
+
+  <div class="panel" id="dialog">
+    <div class="who" id="dlgWho">Mira the Cartographer</div>
+    <div class="line" id="dlgLine">“Take the river road north, courier. The market lanterns are already lit for you.”</div>
+    <div class="next">press E to continue ▸</div>
+  </div>
+
+  <div id="bigmap">
+    <div class="sheet">
+      <h2>✦ The Valley of Nine Lanterns ✦</h2>
+      <div class="cap">surveyed by Mira · golden dashes mark your route · press M to fold the map</div>
+      <canvas id="bigcanvas" width="880" height="560"></canvas>
+      <div class="legend">
+        <span>◆ your objective</span><span>✦ beacon (lit / dark)</span>
+        <span>⌂ Lantern Market</span><span>▲ Snowpeak</span>
+        <span>♜ Old Ruins</span><span>◎ Observatory</span><span>≈ River Luma</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================================================================
+   Stardust Caravan — a complete top-down open-world game in one file.
+   Cross a 3200x2400 valley on foot or on Pacha the alpaca, follow
+   the golden route, deliver parcels, light beacons, gather stardust,
+   talk to travellers, and reach the observatory before the comet.
+   ================================================================ */
+const cv = document.getElementById("game");
+const ctx = cv.getContext("2d");
+const mini = document.getElementById("minimap").getContext("2d");
+const big = document.getElementById("bigcanvas").getContext("2d");
+const W = 3200, H = 2400;              // world size in pixels
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+/* deterministic random so the valley is the same every visit */
+let seed = 20261224;
+function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+function rr(a, b) { return a + rnd() * (b - a); }
+function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+
+/* ---------------- world data ---------------- */
+const LANDMARKS = [
+  { id: "market",      name: "Lantern Market",   x: 1500, y: 1180, icon: "⌂", col: "#e8a33d" },
+  { id: "lighthouse",  name: "Beacon Lighthouse",x: 2820, y: 430,  icon: "✦", col: "#ffd98a" },
+  { id: "snowpeak",    name: "Snowpeak",         x: 560,  y: 360,  icon: "▲", col: "#eaf4ff" },
+  { id: "ruins",       name: "Ruins of Old Tuma",x: 640,  y: 1880, icon: "♜", col: "#c9b18a" },
+  { id: "observatory", name: "Comet Observatory",x: 2620, y: 1960, icon: "◎", col: "#b9c6ff" },
+  { id: "oasis",       name: "Palm Oasis",       x: 2480, y: 1280, icon: "❀", col: "#7fd8a8" },
+  { id: "falls",       name: "Luma Falls",       x: 1180, y: 520,  icon: "≈", col: "#8fd0ff" },
+  { id: "grove",       name: "Firefly Grove",    x: 980,  y: 1520, icon: "✿", col: "#a8e063" },
+];
+const BEACONS = [
+  { x: 2820, y: 430,  name: "Lighthouse Beacon", lit: false },
+  { x: 560,  y: 560,  name: "Snowpeak Beacon",   lit: false },
+  { x: 640,  y: 1720, name: "Ruins Beacon",      lit: false },
+  { x: 2480, y: 1130, name: "Oasis Beacon",      lit: false },
+  { x: 2620, y: 1810, name: "Observatory Beacon", lit: false },
+];
+/* the golden route: a road that threads every landmark */
+const ROAD = [
+  [420, 2140], [700, 1960], [980, 1640], [1180, 1400], [1500, 1180],
+  [1850, 1080], [2200, 1160], [2480, 1280], [2620, 1620], [2620, 1960],
+];
+const ROAD_NORTH = [
+  [1500, 1180], [1420, 900], [1280, 640], [1180, 520], [1560, 420],
+  [2050, 400], [2500, 420], [2820, 430],
+];
+const ROAD_WEST = [
+  [1500, 1180], [1120, 1020], [820, 760], [620, 560], [560, 400],
+];
+const RIVER = [
+  [1050, -60], [1120, 300], [1180, 520], [1240, 820], [1180, 1150],
+  [1300, 1500], [1220, 1850], [1350, 2150], [1280, 2460],
+];
+const NPCS = [
+  { name: "Mira the Cartographer", x: 1430, y: 1120, col: "#7a4fd0", hat: "#ffd98a",
+    lines: ["Take the river road north, courier. The market lanterns are already lit for you.",
+            "Every beacon you light pushes the comet's shadow a little further back."] },
+  { name: "Old Bram, Ferryman", x: 1210, y: 1010, col: "#3f7d9d", hat: "#e8e2cf",
+    lines: ["River Luma is gentle today. Mind the wolves past the grove, though.",
+            "Pacha there? Fastest alpaca in the valley. Press F and hold on."] },
+  { name: "Suki the Lantern-Keeper", x: 1560, y: 1130, col: "#c94f7a", hat: "#ffe9bb",
+    lines: ["You brought Mira's parcel! The festival can begin tonight.",
+            "Light three beacons and the whole valley will see the road home."] },
+  { name: "Tomas the Shepherd", x: 900, y: 1460, col: "#5d8a4a", hat: "#c9b18a",
+    lines: ["Stardust falls where the grass glows gold. Gather eight, courier.",
+            "My flock counts you as a friend. The wolves do not."] },
+  { name: "Dr. Ilse, Astronomer", x: 2560, y: 1900, col: "#4455aa", hat: "#b9c6ff",
+    lines: ["The comet returns in three nights. The observatory lens is ready.",
+            "You crossed the whole valley? Then the sky itself owes you a story."] },
+  { name: "Pell the Fisher", x: 1330, y: 1330, col: "#2a9d8f", hat: "#ffd98a",
+    lines: ["Fish bite best at dusk, right where the road meets the river.",
+            "Saw a wolf pack near the ruins. Lantern pulse scares them off — click!"] },
+];
+const QUESTS = [
+  { name: "A Parcel for the Market",
+    desc: "Carry Mira's parcel across the river road to Suki at the Lantern Market.",
+    tx: 1560, ty: 1130, kind: "deliver" },
+  { name: "Light Three Beacons",
+    desc: "Ride to the great beacons and light them with E. The valley must see the road home.",
+    tx: 2820, ty: 430, kind: "beacons", need: 3 },
+  { name: "Gather Fallen Stardust",
+    desc: "Golden motes fell across the meadows. Collect 8 shards of stardust.",
+    tx: 980, ty: 1520, kind: "dust", need: 8 },
+  { name: "The Comet Observatory",
+    desc: "Cross the southern dunes and climb to Dr. Ilse before the comet returns.",
+    tx: 2620, ty: 1960, kind: "reach" },
+];
+
+/* ---------------- scattered scenery (seeded) ---------------- */
+function biomeAt(x, y) {
+  if (y < 620 && x < 1250) return "snow";
+  if (x > 2050 && y > 950 && y < 1750) return "desert";
+  if (y > 1650 && x > 1750) return "dusk";
+  if (x < 900 && y > 1500) return "ruinland";
+  return "meadow";
+}
+const TREES = [], ROCKS = [], FLOWERS = [], GRASS = [], HOUSES = [], STALLS = [], TENTS = [];
+for (let i = 0; i < 520; i++) {
+  const x = rr(60, W - 60), y = rr(60, H - 60), b = biomeAt(x, y);
+  if (b === "desert" && rnd() < 0.75) continue;
+  if (dist(x, y, 1500, 1180) < 350) continue;          // keep the market plaza clear
+  if (dist(x, y, 2820, 470) < 210) continue;           // lighthouse clearing
+  if (dist(x, y, 2630, 1960) < 230) continue;          // observatory clearing
+  if (dist(x, y, 660, 1880) < 240) continue;           // ruins clearing
+  TREES.push({ x, y, s: rr(0.75, 1.5), b, ph: rr(0, TAU) });
+}
+for (let i = 0; i < 170; i++) ROCKS.push({ x: rr(50, W - 50), y: rr(50, H - 50), s: rr(0.5, 1.6), a: rr(0, TAU) });
+for (let i = 0; i < 900; i++) FLOWERS.push({ x: rr(30, W - 30), y: rr(30, H - 30),
+  c: pick(["#ff9db0", "#ffd98a", "#c9a8ff", "#ffffff", "#ff9d6b"]), s: rr(2, 4.2) });
+for (let i = 0; i < 1400; i++) GRASS.push({ x: rr(20, W - 20), y: rr(20, H - 20), s: rr(6, 15), ph: rr(0, TAU) });
+/* Lantern Market: a ring of houses and stalls around the plaza */
+for (let i = 0; i < 14; i++) {
+  const a = (i / 14) * TAU + 0.22;
+  HOUSES.push({ x: 1500 + Math.cos(a) * rr(210, 300), y: 1180 + Math.sin(a) * rr(170, 240),
+    w: rr(74, 108), h: rr(58, 84), roof: pick(["#b5503c", "#8a5a8e", "#3f7d9d", "#c97a3d", "#5d8a4a"]),
+    wall: pick(["#f3e3bd", "#e8d5ae", "#f6ecd7", "#e2cfa8"]) });
+}
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * TAU;
+  STALLS.push({ x: 1500 + Math.cos(a) * rr(105, 160), y: 1180 + Math.sin(a) * rr(85, 130),
+    c: pick(["#c94f7a", "#e8a33d", "#3f9d7a", "#6b7fd7", "#c94f4f", "#8a5a8e"]) });
+}
+for (let i = 0; i < 8; i++) TENTS.push({ x: rr(700, 1100), y: rr(1380, 1680),
+  c: pick(["#e8d5ae", "#c9b18a", "#a8c8b8"]) });
+const DUST = [];
+for (let i = 0; i < 26; i++) DUST.push({ x: rr(200, W - 200), y: rr(200, H - 200), got: false, ph: rr(0, TAU) });
+const HERBS = [];
+for (let i = 0; i < 30; i++) HERBS.push({ x: rr(150, W - 150), y: rr(150, H - 150), got: false });
+const WOLVES = [];
+for (let i = 0; i < 7; i++) WOLVES.push({ x: rr(500, 2600), y: rr(500, 2100),
+  vx: 0, vy: 0, ph: rr(0, TAU), flee: 0 });
+const ALPACAS = [];
+for (let i = 0; i < 9; i++) ALPACAS.push({ x: 820 + rr(-190, 190), y: 1420 + rr(-150, 150),
+  c: pick(["#f3e3bd", "#c9a878", "#8a6a4a", "#e8e2cf"]), ph: rr(0, TAU), dir: rr(0, TAU) });
+const CLOUDS = [];
+for (let i = 0; i < 16; i++) CLOUDS.push({ x: rr(0, W), y: rr(0, H), s: rr(120, 300), v: rr(4, 11) });
+const FIREFLIES = [];
+for (let i = 0; i < 90; i++) FIREFLIES.push({ x: rr(0, W), y: rr(0, H), ph: rr(0, TAU) });
+
+/* ---------------- game state ---------------- */
+const P = { x: 1160, y: 1330, vx: 0, vy: 0, dir: -0.6, walk: 0, riding: false,
+  hp: 86, st: 72, dust: 3, herbs: 5, parcel: 1, speedTrail: [] };
+const mount = { x: 1215, y: 1375, dir: -0.6, walk: 0 };
+let cam = { x: P.x, y: P.y, zoom: 1 };
+let questIdx = 0, questDone = false;
+let clockH = 9.4;                 // hour of day, 0..24
+let day = 1, raining = false, rainT = 0;
+let mapOpen = false, dialogNPC = null, dialogStep = 0;
+let toastT = 0, pulse = null, shake = 0, won = false;
+const keys = {};
+const mouse = { x: 640, y: 300, down: false };
+let tick = 0;
+
+function toast(msg, secs) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block"; toastT = secs || 3.2;
+}
+function litCount() { return BEACONS.filter(b => b.lit).length; }
+function questProgress() {
+  const q = QUESTS[questIdx]; if (!q) return 1;
+  if (q.kind === "beacons") return clamp(litCount() / q.need, 0, 1);
+  if (q.kind === "dust") return clamp(P.dust / q.need, 0, 1);
+  const d = dist(P.x, P.y, q.tx, q.ty);
+  return clamp(1 - d / 1500, 0, 1);
+}
+function advanceQuest() {
+  questIdx++;
+  if (questIdx >= QUESTS.length) {
+    won = true;
+    toast("✦ The comet rises over a valley of light. You did it, courier! ✦", 8);
+    document.getElementById("questName").textContent = "The Valley of Nine Lanterns";
+    document.getElementById("questDesc").textContent =
+      "Every road is lit, every parcel delivered. Free-roam the valley, gather stardust, and ride with Pacha under the comet.";
+    return;
+  }
+  const q = QUESTS[questIdx];
+  document.getElementById("questName").textContent = q.name;
+  document.getElementById("questDesc").textContent = q.desc;
+  toast("◆ New quest: " + q.name, 4);
+}
+
+/* ---------------- input ---------------- */
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+  if (k === "m") { mapOpen = !mapOpen;
+    document.getElementById("bigmap").style.display = mapOpen ? "flex" : "none"; }
+  if (k === "t") { clockH = (clockH + 3) % 24; if (clockH < 3) day++;
+    toast(clockH > 18 || clockH < 5 ? "☾ Night falls over the valley" : "☀ The sun climbs again", 2.4); }
+  if (k === "r") { raining = !raining; toast(raining ? "☂ A rain shower sweeps the meadows" : "☀ The shower passes", 2.4); }
+  if (k === "f") toggleMount();
+  if (k === "e") interact();
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+cv.addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+cv.addEventListener("mousedown", e => {
+  mouse.down = true;
+  pulse = { x: P.x, y: P.y, r: 12, a: 0.9 };
+  for (const w of WOLVES) if (dist(P.x, P.y, w.x, w.y) < 300) w.flee = 3;
+});
+addEventListener("mouseup", () => { mouse.down = false; });
+function toggleMount() {
+  if (P.riding) { P.riding = false; mount.x = P.x + 44; mount.y = P.y + 18;
+    document.getElementById("bagRide").textContent = "on foot";
+    toast("You hop down. Pacha shakes her wool and waits.", 2.2); }
+  else if (dist(P.x, P.y, mount.x, mount.y) < 130) { P.riding = true;
+    document.getElementById("bagRide").textContent = "riding!";
+    toast("♞ Riding Pacha — Shift to gallop across the valley!", 2.6); }
+  else toast("Pacha is too far — walk to her first (follow the ♞).", 2.2);
+}
+function showDialog(npc) {
+  dialogNPC = npc; dialogStep = 0;
+  document.getElementById("dialog").style.display = "block";
+  document.getElementById("dlgWho").textContent = npc.name;
+  document.getElementById("dlgLine").textContent = "“" + npc.lines[0] + "”";
+}
+function interact() {
+  if (dialogNPC) {
+    dialogStep++;
+    if (dialogStep < dialogNPC.lines.length) {
+      document.getElementById("dlgLine").textContent = "“" + dialogNPC.lines[dialogStep] + "”";
+    } else { dialogNPC = null; document.getElementById("dialog").style.display = "none"; }
+    return;
+  }
+  const q = QUESTS[questIdx];
+  for (const b of BEACONS) {
+    if (!b.lit && dist(P.x, P.y, b.x, b.y) < 120) {
+      b.lit = true; pulse = { x: b.x, y: b.y, r: 20, a: 1 };
+      toast("✦ " + b.name + " lit! (" + litCount() + " of " + BEACONS.length + " beacons)", 3.6);
+      if (q && q.kind === "beacons" && litCount() >= q.need) advanceQuest();
+      return;
+    }
+  }
+  for (const n of NPCS) {
+    if (dist(P.x, P.y, n.x, n.y) < 110) {
+      if (q && q.kind === "deliver" && n.name.startsWith("Suki") && P.parcel > 0) {
+        P.parcel = 0; document.getElementById("bagParcel").textContent = "× 0";
+        showDialog(n); advanceQuest(); return;
+      }
+      showDialog(n); return;
+    }
+  }
+  toast("Nothing here but wind and grass. Follow the golden route ◆", 2);
+}
+
+/* ---------------- update ---------------- */
+function update(dt) {
+  tick += dt;
+  clockH += dt * 24 / 240;                    // a full day every four minutes
+  if (clockH >= 24) { clockH -= 24; day++; }
+  let ax = 0, ay = 0;
+  if (keys["a"] || keys["arrowleft"]) ax -= 1;
+  if (keys["d"] || keys["arrowright"]) ax += 1;
+  if (keys["w"] || keys["arrowup"]) ay -= 1;
+  if (keys["s"] || keys["arrowdown"]) ay += 1;
+  const gallop = keys["shift"] && P.st > 1;
+  const base = P.riding ? (gallop ? 430 : 285) : (gallop ? 265 : 175);
+  const moving = ax !== 0 || ay !== 0;
+  if (moving) {
+    const m = Math.hypot(ax, ay);
+    P.vx = lerp(P.vx, ax / m * base, 1 - Math.pow(0.0015, dt));
+    P.vy = lerp(P.vy, ay / m * base, 1 - Math.pow(0.0015, dt));
+    P.dir = Math.atan2(ay, ax);
+    P.walk += dt * (P.riding ? 13 : 10) * (gallop ? 1.35 : 1);
+    if (gallop) P.st = clamp(P.st - dt * 9, 0, 100);
+  } else {
+    P.vx = lerp(P.vx, 0, 1 - Math.pow(0.0005, dt));
+    P.vy = lerp(P.vy, 0, 1 - Math.pow(0.0005, dt));
+    P.st = clamp(P.st + dt * 7, 0, 100);
+  }
+  P.x = clamp(P.x + P.vx * dt, 50, W - 50);
+  P.y = clamp(P.y + P.vy * dt, 50, H - 50);
+  if (P.riding) { mount.x = P.x; mount.y = P.y; mount.dir = P.dir; mount.walk = P.walk; }
+  else if (dist(P.x, P.y, mount.x, mount.y) > 420) {  // Pacha ambles after you
+    const a = Math.atan2(P.y - mount.y, P.x - mount.x);
+    mount.x += Math.cos(a) * 120 * dt; mount.y += Math.sin(a) * 120 * dt;
+    mount.dir = a; mount.walk += dt * 8;
+  }
+  P.speedTrail.push({ x: P.x, y: P.y, a: Math.hypot(P.vx, P.vy) });
+  if (P.speedTrail.length > 26) P.speedTrail.shift();
+  /* pickups */
+  for (const d of DUST) if (!d.got && dist(P.x, P.y, d.x, d.y) < 46) {
+    d.got = true; P.dust++;
+    document.getElementById("bagDust").textContent = "× " + P.dust;
+    pulse = { x: d.x, y: d.y, r: 8, a: 0.9 };
+    toast("✦ Stardust gathered (" + P.dust + ")", 1.8);
+    const q = QUESTS[questIdx];
+    if (q && q.kind === "dust" && P.dust >= q.need) advanceQuest();
+  }
+  for (const h of HERBS) if (!h.got && dist(P.x, P.y, h.x, h.y) < 40) {
+    h.got = true; P.herbs++; P.hp = clamp(P.hp + 4, 0, 100);
+    document.getElementById("bagHerb").textContent = "× " + P.herbs;
+  }
+  /* wolves: drift, stalk, flee the lantern */
+  for (const w of WOLVES) {
+    const d = dist(P.x, P.y, w.x, w.y);
+    w.flee = Math.max(0, w.flee - dt);
+    let a = w.ph + Math.sin(tick * 0.4 + w.ph) * 1.2, sp = 34;
+    if (w.flee > 0) { a = Math.atan2(w.y - P.y, w.x - P.x); sp = 240; }
+    else if (d < 330 && d > 90) { a = Math.atan2(P.y - w.y, P.x - w.x); sp = 92; }
+    else if (d <= 90 && w.flee === 0) { P.hp = clamp(P.hp - dt * 3.2, 20, 100); shake = 0.25; }
+    w.x = clamp(w.x + Math.cos(a) * sp * dt, 60, W - 60);
+    w.y = clamp(w.y + Math.sin(a) * sp * dt, 60, H - 60);
+    w.dir = a;
+  }
+  for (const al of ALPACAS) {
+    al.dir += Math.sin(tick * 0.3 + al.ph) * dt * 0.5;
+    al.x += Math.cos(al.dir) * 16 * dt; al.y += Math.sin(al.dir) * 16 * dt;
+    al.x = clamp(al.x, 560, 1120); al.y = clamp(al.y, 1220, 1650);
+  }
+  for (const c of CLOUDS) { c.x += c.v * dt; if (c.x - c.s > W) c.x = -c.s; }
+  if (pulse) { pulse.r += dt * 620; pulse.a -= dt * 1.7; if (pulse.a <= 0) pulse = null; }
+  shake = Math.max(0, shake - dt);
+  if (toastT > 0) { toastT -= dt;
+    if (toastT <= 0) document.getElementById("toast").style.display = "none"; }
+  const q = QUESTS[questIdx];
+  if (q && q.kind === "reach" && dist(P.x, P.y, q.tx, q.ty) < 150) advanceQuest();
+  /* camera follows with a look-ahead toward the mouse */
+  const lookX = (mouse.x / innerWidth - 0.5) * 130;
+  const lookY = (mouse.y / innerHeight - 0.5) * 90;
+  if (!new URLSearchParams(location.search).get("shot")) {
+    cam.x = lerp(cam.x, P.x + lookX, 1 - Math.pow(0.01, dt));
+    cam.y = lerp(cam.y, P.y + lookY, 1 - Math.pow(0.01, dt));
+  }
+  cam.zoom = lerp(cam.zoom, P.riding ? 0.92 : 1.04, dt * 2);
+  updateHUD();
+}
+function fmtClock() {
+  const h = Math.floor(clockH), m = Math.floor((clockH - h) * 60);
+  const icon = clockH > 6 && clockH < 18 ? "☀" : clockH >= 18 && clockH < 20 ? "☾ dusk" : "☾";
+  const sky = raining ? "rain shower" : clockH > 18 || clockH < 5 ? "stars over the valley" : "clear skies";
+  return icon + " Day " + day + " · " + String(h).padStart(2, "0") + ":" +
+    String(m).padStart(2, "0") + " · " + sky;
+}
+function updateHUD() {
+  document.getElementById("clock").textContent = fmtClock();
+  document.getElementById("hpBar").style.width = P.hp + "%";
+  document.getElementById("stBar").style.width = P.st + "%";
+  document.getElementById("hpNum").textContent = Math.round(P.hp);
+  document.getElementById("stNum").textContent = Math.round(P.st);
+  const q = QUESTS[questIdx];
+  document.getElementById("questBar").style.width = (questProgress() * 100) + "%";
+  if (q) {
+    let t;
+    if (q.kind === "beacons") t = "Beacons lit " + litCount() + " / " + q.need + " · nearest marked ◆";
+    else if (q.kind === "dust") t = "Stardust " + P.dust + " / " + q.need + " · golden motes on the meadows";
+    else t = "Objective " + Math.round(dist(P.x, P.y, q.tx, q.ty) / 3) +
+      " m · follow the golden route ◆";
+    document.getElementById("questProg").textContent = t;
+  } else {
+    document.getElementById("questProg").textContent =
+      "Beacons " + litCount() + "/" + BEACONS.length + " · stardust " + P.dust + " · the valley is yours";
+  }
+}
+
+/* ---------------- rendering ---------------- */
+function dayness() {  // 1 at noon, 0 at deep night
+  const t = (clockH - 6) / 12;
+  return clamp(Math.sin(clamp(t, 0, 1) * Math.PI), 0, 1);
+}
+function shadow(x, y, rx, ry) {
+  ctx.fillStyle = "rgba(20,30,20,0.28)";
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+}
+function pathLine(pts, width, style, dash) {
+  ctx.strokeStyle = style; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+  }
+  ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function drawTerrain(vx, vy, vw, vh) {
+  /* biome washes */
+  const washes = [
+    [0, 0, 1350, 700, "#dfeaf2"],        // snowfields NW
+    [1950, 850, 1250, 1000, "#ecd3a0"],  // desert E
+    [1650, 1600, 1550, 800, "#b8a888"],  // dusk dunes SE
+    [0, 1450, 1050, 950, "#a9b183"],     // ruinland SW
+    [650, 1050, 900, 800, "#8fc47a"],    // firefly grove
+  ];
+  ctx.fillStyle = "#7fb069"; ctx.fillRect(vx, vy, vw, vh);   // meadow base
+  for (const [x, y, w, h, c] of washes) {
+    const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 60, x + w / 2, y + h / 2, Math.max(w, h) * 0.72);
+    g.addColorStop(0, c); g.addColorStop(1, "rgba(127,176,105,0)");
+    ctx.fillStyle = g; ctx.fillRect(x - 200, y - 200, w + 400, h + 400);
+  }
+  /* mowing stripes on the meadow for texture */
+  ctx.save(); ctx.globalAlpha = 0.05; ctx.fillStyle = "#ffffff";
+  for (let x = Math.floor(vx / 240) * 240; x < vx + vw; x += 480) ctx.fillRect(x, vy, 240, vh);
+  ctx.restore();
+  /* lake by the oasis */
+  const lake = ctx.createRadialGradient(2560, 1360, 20, 2560, 1360, 210);
+  lake.addColorStop(0, "#a8dcff"); lake.addColorStop(0.75, "#5aa8d8"); lake.addColorStop(1, "rgba(90,168,216,0)");
+  ctx.fillStyle = lake;
+  ctx.beginPath(); ctx.ellipse(2560, 1360, 215, 140, 0.3, 0, TAU); ctx.fill();
+  /* River Luma */
+  pathLine(RIVER, 96, "#4a90c4");
+  pathLine(RIVER, 74, "#6db3e0");
+  pathLine(RIVER, 30, "rgba(190,230,255,0.75)");
+  ctx.save(); ctx.globalAlpha = 0.5;
+  pathLine(RIVER.map(p => [p[0] + Math.sin(tick * 1.4 + p[1] * 0.01) * 9, p[1]]), 5, "#ffffff", [26, 60]);
+  ctx.restore();
+  /* roads: packed earth, then the golden route on top */
+  for (const road of [ROAD, ROAD_NORTH, ROAD_WEST]) {
+    pathLine(road, 54, "#c8a878");
+    pathLine(road, 42, "#dcbf92");
+    pathLine(road, 3, "rgba(140,105,60,0.55)", [4, 26]);
+  }
+  /* golden dashes from the courier toward the current objective */
+  const q = QUESTS[questIdx];
+  if (q) {
+    let tx = q.tx, ty = q.ty;
+    if (q.kind === "beacons") {
+      let best = 1e9;
+      for (const b of BEACONS) if (!b.lit) {
+        const d = dist(P.x, P.y, b.x, b.y);
+        if (d < best) { best = d; tx = b.x; ty = b.y; }
+      }
+    }
+    ctx.save();
+    ctx.shadowColor = "#ffd98a"; ctx.shadowBlur = 12;
+    pathLine([[P.x, P.y], [(P.x + tx) / 2, (P.y + ty) / 2 - 90], [tx, ty]],
+      6, "rgba(255,205,90,0.95)", [22, 18]);
+    ctx.restore();
+    /* pulsing objective diamond */
+    const bob = Math.sin(tick * 3.2) * 9;
+    ctx.save(); ctx.translate(tx, ty - 86 + bob); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#ffd24d"; ctx.strokeStyle = "#8a5a1e"; ctx.lineWidth = 3;
+    ctx.shadowColor = "#ffd24d"; ctx.shadowBlur = 22;
+    ctx.fillRect(-17, -17, 34, 34); ctx.strokeRect(-17, -17, 34, 34);
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,210,77,0.22)";
+    ctx.beginPath(); ctx.ellipse(tx, ty, 64 + Math.sin(tick * 3.2) * 10, 26, 0, 0, TAU); ctx.fill();
+  }
+  /* ground detail */
+  for (const g of GRASS) {
+    if (g.x < vx - 30 || g.x > vx + vw + 30 || g.y < vy - 30 || g.y > vy + vh + 30) continue;
+    const sway = Math.sin(tick * 2 + g.ph) * 2.4;
+    ctx.strokeStyle = biomeAt(g.x, g.y) === "snow" ? "rgba(150,180,200,0.7)" : "rgba(46,110,52,0.65)";
+    ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(g.x, g.y); ctx.quadraticCurveTo(g.x + sway, g.y - g.s * 0.6, g.x + sway * 1.6, g.y - g.s);
+    ctx.moveTo(g.x + 4, g.y); ctx.quadraticCurveTo(g.x + 4 - sway, g.y - g.s * 0.5, g.x + 4 - sway, g.y - g.s * 0.8);
+    ctx.stroke();
+  }
+  for (const f of FLOWERS) {
+    if (f.x < vx - 20 || f.x > vx + vw + 20 || f.y < vy - 20 || f.y > vy + vh + 20) continue;
+    ctx.fillStyle = f.c;
+    for (let p = 0; p < 5; p++) {
+      const a = p / 5 * TAU;
+      ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * f.s, f.y + Math.sin(a) * f.s, f.s * 0.72, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = "#fff3b0";
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.s * 0.55, 0, TAU); ctx.fill();
+  }
+}
+function drawTree(t) {
+  const s = t.s, sway = Math.sin(tick * 1.3 + t.ph) * 2;
+  shadow(t.x + 8 * s, t.y + 6 * s, 30 * s, 11 * s);
+  ctx.fillStyle = "#6b4a2e";
+  ctx.fillRect(t.x - 4 * s, t.y - 26 * s, 8 * s, 28 * s);
+  if (t.b === "snow") {                       // pine with snow
+    for (let i = 0; i < 3; i++) {
+      const w = (44 - i * 11) * s, y = t.y - (24 + i * 26) * s;
+      ctx.fillStyle = ["#2e6b4f", "#35795a", "#3f8a66"][i];
+      ctx.beginPath();
+      ctx.moveTo(t.x - w / 2 + sway * i * 0.4, y);
+      ctx.lineTo(t.x + w / 2 + sway * i * 0.4, y);
+      ctx.lineTo(t.x + sway * i * 0.4, y - 40 * s);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath();
+      ctx.moveTo(t.x - w * 0.22 + sway * i * 0.4, y - 24 * s);
+      ctx.lineTo(t.x + w * 0.22 + sway * i * 0.4, y - 24 * s);
+      ctx.lineTo(t.x + sway * i * 0.4, y - 40 * s);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (t.b === "desert") {              // palm
+    ctx.strokeStyle = "#8a6a45"; ctx.lineWidth = 7 * s; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(t.x, t.y);
+    ctx.quadraticCurveTo(t.x + 12 * s, t.y - 44 * s, t.x + 26 * s, t.y - 72 * s); ctx.stroke();
+    ctx.strokeStyle = "#3f9d5a"; ctx.lineWidth = 5 * s;
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI * 0.95 + i * 0.42;
+      ctx.beginPath(); ctx.moveTo(t.x + 26 * s, t.y - 72 * s);
+      ctx.quadraticCurveTo(t.x + 26 * s + Math.cos(a) * 34 * s, t.y - 72 * s + Math.sin(a) * 30 * s - 12 * s,
+        t.x + 26 * s + Math.cos(a) * 52 * s, t.y - 72 * s + Math.sin(a) * 44 * s + 14 * s);
+      ctx.stroke();
+    }
+  } else {                                    // round meadow tree
+    const cols = ["#2e7d46", "#3a9a58", "#57b06a", "#7cc47f"];
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.7 + t.ph;
+      ctx.fillStyle = cols[i];
+      ctx.beginPath();
+      ctx.arc(t.x + Math.cos(a) * 17 * s + sway, t.y - 46 * s + Math.sin(a) * 13 * s,
+        (26 - i * 2.5) * s, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,220,130,0.5)";
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(t.x + Math.sin(t.ph * 7 + i * 2.4) * 24 * s, t.y - 46 * s + Math.cos(t.ph * 5 + i) * 18 * s,
+        3.2 * s, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+function drawHouse(h) {
+  shadow(h.x + 10, h.y + h.h / 2 + 8, h.w * 0.58, 16);
+  ctx.fillStyle = h.wall; ctx.strokeStyle = "rgba(90,64,32,0.6)"; ctx.lineWidth = 2;
+  ctx.fillRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+  ctx.strokeRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+  ctx.fillStyle = h.roof;
+  ctx.beginPath();
+  ctx.moveTo(h.x - h.w / 2 - 12, h.y - h.h / 2 + 4);
+  ctx.lineTo(h.x, h.y - h.h / 2 - 40);
+  ctx.lineTo(h.x + h.w / 2 + 12, h.y - h.h / 2 + 4);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,0.25)";
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(h.x + i * h.w / 5, h.y - h.h / 2 + 2 - Math.abs(i) * -6);
+    ctx.lineTo(h.x + i * h.w / 9, h.y - h.h / 2 - 34 + Math.abs(i) * 7);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#6b4a2e";
+  ctx.fillRect(h.x - 10, h.y + h.h / 2 - 34, 20, 34);
+  const glow = dayness() < 0.45;
+  ctx.fillStyle = glow ? "#ffd98a" : "#9fd0e8";
+  if (glow) { ctx.save(); ctx.shadowColor = "#ffd98a"; ctx.shadowBlur = 18; }
+  ctx.fillRect(h.x - h.w / 2 + 12, h.y - 8, 17, 17);
+  ctx.fillRect(h.x + h.w / 2 - 29, h.y - 8, 17, 17);
+  if (glow) ctx.restore();
+  ctx.strokeStyle = "#6b4a2e"; ctx.lineWidth = 2;
+  ctx.strokeRect(h.x - h.w / 2 + 12, h.y - 8, 17, 17);
+  ctx.strokeRect(h.x + h.w / 2 - 29, h.y - 8, 17, 17);
+}
+function drawStall(s) {
+  shadow(s.x + 6, s.y + 26, 46, 12);
+  ctx.fillStyle = "#8a6a45"; ctx.fillRect(s.x - 38, s.y - 2, 76, 30);
+  ctx.fillStyle = "#a87f52"; ctx.fillRect(s.x - 38, s.y - 2, 76, 8);
+  for (let i = 0; i < 6; i++) {               // striped awning
+    ctx.fillStyle = i % 2 ? "#f6ecd7" : s.c;
+    ctx.beginPath();
+    ctx.moveTo(s.x - 46 + i * 15.4, s.y - 34);
+    ctx.lineTo(s.x - 46 + (i + 1) * 15.4, s.y - 34);
+    ctx.lineTo(s.x - 40 + (i + 1) * 13.4, s.y - 6);
+    ctx.lineTo(s.x - 40 + i * 13.4, s.y - 6);
+    ctx.closePath(); ctx.fill();
+  }
+  const goods = ["#ff9d6b", "#ffd24d", "#c94f7a", "#7fd8a8", "#b9c6ff"];
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = goods[i % goods.length];
+    ctx.beginPath(); ctx.arc(s.x - 28 + i * 9.5, s.y + 12 + (i % 2) * 7, 5.5, 0, TAU); ctx.fill();
+  }
+  /* hanging lantern */
+  const sway = Math.sin(tick * 2 + s.x) * 3;
+  ctx.strokeStyle = "#5d4423"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(s.x + 40, s.y - 34); ctx.lineTo(s.x + 40 + sway, s.y - 18); ctx.stroke();
+  ctx.save(); ctx.shadowColor = "#ffb84d"; ctx.shadowBlur = dayness() < 0.5 ? 26 : 8;
+  ctx.fillStyle = "#ffcf7a";
+  ctx.beginPath(); ctx.ellipse(s.x + 40 + sway, s.y - 10, 7, 9, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawLandmarks() {
+  /* Snowpeak */
+  for (const [x, y, s] of [[560, 360, 1.25], [380, 430, 0.8], [740, 440, 0.9], [500, 250, 0.65]]) {
+    ctx.fillStyle = "#8fa8bc";
+    ctx.beginPath(); ctx.moveTo(x - 170 * s, y + 110 * s); ctx.lineTo(x, y - 190 * s);
+    ctx.lineTo(x + 170 * s, y + 110 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#6f8aa3";
+    ctx.beginPath(); ctx.moveTo(x, y - 190 * s); ctx.lineTo(x + 170 * s, y + 110 * s);
+    ctx.lineTo(x + 30 * s, y + 110 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.moveTo(x - 52 * s, y - 104 * s); ctx.lineTo(x, y - 190 * s);
+    ctx.lineTo(x + 52 * s, y - 104 * s); ctx.lineTo(x + 22 * s, y - 122 * s);
+    ctx.lineTo(x, y - 100 * s); ctx.lineTo(x - 24 * s, y - 124 * s);
+    ctx.closePath(); ctx.fill();
+  }
+  /* Luma Falls */
+  ctx.fillStyle = "#7d94a8";
+  ctx.beginPath(); ctx.ellipse(1180, 470, 150, 66, 0, 0, TAU); ctx.fill();
+  const fg = ctx.createLinearGradient(0, 440, 0, 640);
+  fg.addColorStop(0, "rgba(220,245,255,0.95)"); fg.addColorStop(1, "rgba(120,200,240,0.25)");
+  ctx.fillStyle = fg;
+  ctx.fillRect(1152, 452, 56, 178);
+  ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 3;
+  for (let i = 0; i < 4; i++) {
+    const off = (tick * 160 + i * 48) % 178;
+    ctx.beginPath(); ctx.moveTo(1158 + i * 14, 452 + off); ctx.lineTo(1158 + i * 14, 478 + off); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.ellipse(1180 + Math.sin(tick * 2.4 + i * 1.8) * 44, 636, 26 + i * 5, 10, 0, 0, TAU);
+    ctx.fill();
+  }
+  /* Ruins of Old Tuma: broken colonnade */
+  for (let i = 0; i < 7; i++) {
+    const x = 470 + i * 58, hgt = [150, 210, 96, 228, 130, 196, 84][i];
+    shadow(x + 8, 1960, 30, 10);
+    ctx.fillStyle = "#cfc0a0"; ctx.fillRect(x - 17, 1960 - hgt, 34, hgt);
+    ctx.fillStyle = "#b3a180"; ctx.fillRect(x + 4, 1960 - hgt, 13, hgt);
+    ctx.fillStyle = "#e2d4b2"; ctx.fillRect(x - 23, 1960 - hgt - 14, 46, 15);
+    ctx.fillRect(x - 23, 1946, 46, 14);
+    ctx.strokeStyle = "rgba(90,74,48,0.5)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 8, 1960 - hgt + 16); ctx.lineTo(x - 8, 1944); ctx.stroke();
+  }
+  ctx.fillStyle = "#cfc0a0"; ctx.fillRect(448, 1696, 420, 26);   // architrave
+  ctx.fillStyle = "#8a7a58"; ctx.font = "bold 21px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("✦ T U M A ✦", 658, 1716);
+  /* Comet Observatory */
+  shadow(2630, 2046, 130, 30);
+  ctx.fillStyle = "#e8e2cf"; ctx.fillRect(2540, 1900, 180, 140);
+  ctx.fillStyle = "#cfc4a8"; ctx.fillRect(2540, 1900, 180, 18);
+  const dome = ctx.createLinearGradient(2540, 1760, 2720, 1900);
+  dome.addColorStop(0, "#8fa8e8"); dome.addColorStop(1, "#4455aa");
+  ctx.fillStyle = dome;
+  ctx.beginPath(); ctx.arc(2630, 1902, 104, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(2630, 1902, 74, Math.PI, 0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(2630, 1902, 42, Math.PI, 0); ctx.stroke();
+  ctx.save(); ctx.translate(2630, 1830); ctx.rotate(-0.62);     // telescope
+  ctx.fillStyle = "#3a3f55"; ctx.fillRect(-14, -118, 28, 128);
+  ctx.fillStyle = "#ffd98a"; ctx.fillRect(-17, -128, 34, 16);
+  ctx.fillStyle = "#8fd0ff"; ctx.beginPath(); ctx.arc(0, -120, 9, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = dayness() < 0.45 ? "#ffd98a" : "#9fd0e8";
+  for (let i = 0; i < 4; i++) ctx.fillRect(2562 + i * 42, 1946, 24, 34);
+  ctx.fillStyle = "#5d4423"; ctx.fillRect(2612, 1986, 36, 54);
+  /* Beacon Lighthouse */
+  shadow(2832, 560, 84, 20);
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i % 2 ? "#c94f4f" : "#f6ecd7";
+    const wTop = 62 - i * 6, wBot = 68 - i * 6, y = 552 - i * 46;
+    ctx.beginPath();
+    ctx.moveTo(2820 - wBot / 2, y); ctx.lineTo(2820 - wTop / 2, y - 46);
+    ctx.lineTo(2820 + wTop / 2, y - 46); ctx.lineTo(2820 + wBot / 2, y);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#3a3f55"; ctx.fillRect(2788, 300, 64, 26);
+  ctx.beginPath(); ctx.moveTo(2780, 302); ctx.lineTo(2820, 262); ctx.lineTo(2860, 302);
+  ctx.closePath(); ctx.fill();
+  const lh = BEACONS[0].lit || dayness() < 0.4;
+  ctx.save();
+  if (lh) { ctx.shadowColor = "#ffd98a"; ctx.shadowBlur = 42; }
+  ctx.fillStyle = lh ? "#ffe9a8" : "#b9c6d8";
+  ctx.fillRect(2798, 326 - 26, 44, 24);
+  ctx.restore();
+  if (lh) {  // rotating beam
+    const a = tick * 0.55;
+    const bg = ctx.createLinearGradient(2820, 312, 2820 + Math.cos(a) * 560, 312 + Math.sin(a) * 560);
+    bg.addColorStop(0, "rgba(255,233,168,0.5)"); bg.addColorStop(1, "rgba(255,233,168,0)");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.moveTo(2820, 312);
+    ctx.lineTo(2820 + Math.cos(a - 0.09) * 560, 312 + Math.sin(a - 0.09) * 560);
+    ctx.lineTo(2820 + Math.cos(a + 0.09) * 560, 312 + Math.sin(a + 0.09) * 560);
+    ctx.closePath(); ctx.fill();
+  }
+  /* market plaza + fountain */
+  ctx.fillStyle = "#e2cfa8";
+  ctx.beginPath(); ctx.ellipse(1500, 1180, 205, 158, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "rgba(140,105,60,0.6)"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(1500, 1180, 205, 158, 0, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(1500, 1180, 150, 112, 0, 0, TAU); ctx.stroke();
+  ctx.fillStyle = "#8a9db5";
+  ctx.beginPath(); ctx.ellipse(1500, 1180, 62, 42, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#6db3e0";
+  ctx.beginPath(); ctx.ellipse(1500, 1176, 52, 34, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 3;
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * 0.5, hgt = 52 + Math.sin(tick * 5 + i) * 7;
+    ctx.beginPath(); ctx.moveTo(1500, 1172);
+    ctx.quadraticCurveTo(1500 + Math.cos(a) * 30, 1172 - hgt, 1500 + Math.cos(a) * 48, 1184);
+    ctx.stroke();
+  }
+  /* bunting across the market */
+  for (let s = 0; s < 3; s++) {
+    const y0 = 1030 + s * 66;
+    ctx.strokeStyle = "rgba(90,64,32,0.7)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(1300, y0);
+    ctx.quadraticCurveTo(1500, y0 + 56, 1700, y0); ctx.stroke();
+    const cols = ["#c94f7a", "#e8a33d", "#3f9d7a", "#6b7fd7", "#ffd24d"];
+    for (let i = 0; i < 13; i++) {
+      const t = i / 12, x = lerp(1300, 1700, t);
+      const y = y0 + Math.sin(t * Math.PI) * 42 + Math.sin(tick * 3 + i) * 2;
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.beginPath(); ctx.moveTo(x - 11, y); ctx.lineTo(x + 11, y); ctx.lineTo(x, y + 24);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  /* landmark name plates */
+  ctx.font = "bold 20px Georgia"; ctx.textAlign = "center";
+  for (const L of LANDMARKS) {
+    const label = L.icon + " " + L.name;
+    const w = ctx.measureText(label).width + 30;
+    const y = L.y - (L.id === "lighthouse" ? 196 : L.id === "snowpeak" ? 268 :
+      L.id === "observatory" ? 196 : L.id === "market" ? 252 : 118);
+    ctx.fillStyle = "rgba(16,22,40,0.78)";
+    ctx.beginPath(); ctx.roundRect(L.x - w / 2, y - 21, w, 34, 9); ctx.fill();
+    ctx.strokeStyle = "rgba(232,197,122,0.9)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#ffe9bb"; ctx.fillText(label, L.x, y + 3);
+  }
+}
+function drawBeacon(b) {
+  shadow(b.x + 8, b.y + 34, 44, 13);
+  ctx.fillStyle = "#8a7a68";
+  ctx.beginPath(); ctx.moveTo(b.x - 34, b.y + 36); ctx.lineTo(b.x - 13, b.y - 66);
+  ctx.lineTo(b.x + 13, b.y - 66); ctx.lineTo(b.x + 34, b.y + 36); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#6f6050";
+  ctx.beginPath(); ctx.moveTo(b.x, b.y - 66); ctx.lineTo(b.x + 13, b.y - 66);
+  ctx.lineTo(b.x + 34, b.y + 36); ctx.lineTo(b.x, b.y + 36); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#5d4a32"; ctx.fillRect(b.x - 20, b.y - 82, 40, 17);
+  const flick = 0.85 + Math.sin(tick * 9 + b.x) * 0.15;
+  if (b.lit) {
+    const g = ctx.createRadialGradient(b.x, b.y - 104, 4, b.x, b.y - 104, 190);
+    g.addColorStop(0, "rgba(255,205,90,0.55)"); g.addColorStop(1, "rgba(255,205,90,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y - 104, 190, 0, TAU); ctx.fill();
+    ctx.save(); ctx.shadowColor = "#ffb84d"; ctx.shadowBlur = 34;
+    for (const [dx, hgt, c] of [[0, 58, "#ff8a3d"], [-11, 42, "#ffb84d"], [11, 46, "#ffcf7a"], [0, 32, "#fff3b0"]]) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(b.x + dx - 13, b.y - 80);
+      ctx.quadraticCurveTo(b.x + dx - 6, b.y - 80 - hgt * 0.6, b.x + dx + Math.sin(tick * 7 + dx) * 5, b.y - 80 - hgt * flick);
+      ctx.quadraticCurveTo(b.x + dx + 7, b.y - 80 - hgt * 0.55, b.x + dx + 13, b.y - 80);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,233,168,0.35)";   // pillar of light
+    ctx.fillRect(b.x - 7, b.y - 560, 14, 470);
+  } else {
+    ctx.fillStyle = "#4a4038";
+    ctx.beginPath(); ctx.ellipse(b.x, b.y - 84, 17, 8, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.font = "bold 17px Georgia"; ctx.textAlign = "center";
+    ctx.fillText("dark beacon — press E", b.x, b.y + 62);
+  }
+}
+
+function drawPerson(x, y, dir, walk, cloak, hat, scale, name, isPlayer) {
+  const s = scale || 1;
+  const bob = Math.abs(Math.sin(walk)) * 4 * s;
+  const flip = Math.cos(dir) < 0 ? -1 : 1;
+  shadow(x + 5 * s, y + 24 * s, 20 * s, 7 * s);
+  ctx.save(); ctx.translate(x, y - bob); ctx.scale(flip * s, s);
+  /* legs */
+  ctx.strokeStyle = "#4a3826"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  const swing = Math.sin(walk) * 11;
+  ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(swing, 24); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(-swing, 24); ctx.stroke();
+  /* cloak */
+  const cg = ctx.createLinearGradient(0, -34, 0, 16);
+  cg.addColorStop(0, cloak); cg.addColorStop(1, "rgba(0,0,0,0.35)");
+  ctx.fillStyle = cloak;
+  ctx.beginPath();
+  ctx.moveTo(-14, 14); ctx.quadraticCurveTo(-17, -18, -7, -30);
+  ctx.lineTo(9, -30); ctx.quadraticCurveTo(17, -14, 14, 14);
+  ctx.quadraticCurveTo(0, 20, -14, 14); ctx.closePath();
+  ctx.fill(); ctx.fillStyle = cg; ctx.fill();
+  ctx.strokeStyle = "rgba(255,217,138,0.9)"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(-13, 12); ctx.quadraticCurveTo(0, 18, 13, 12); ctx.stroke();
+  /* satchel + parcel */
+  ctx.fillStyle = "#a87f52"; ctx.fillRect(-19, -8, 13, 15);
+  ctx.strokeStyle = "#6b4a2e"; ctx.lineWidth = 2; ctx.strokeRect(-19, -8, 13, 15);
+  /* arm toward facing, holding a lantern for the courier */
+  ctx.strokeStyle = cloak; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(8, -20);
+  ctx.lineTo(20, -8 + Math.sin(walk) * 3); ctx.stroke();
+  if (isPlayer) {
+    const lx = 25, ly = -2 + Math.sin(walk) * 3;
+    ctx.strokeStyle = "#5d4423"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(20, -8 + Math.sin(walk) * 3); ctx.lineTo(lx, ly - 8); ctx.stroke();
+    ctx.save(); ctx.shadowColor = "#ffb84d"; ctx.shadowBlur = dayness() < 0.55 ? 30 : 10;
+    ctx.fillStyle = "#ffcf7a"; ctx.fillRect(lx - 6, ly - 8, 12, 15);
+    ctx.fillStyle = "#fff3b0"; ctx.fillRect(lx - 3, ly - 5, 6, 9);
+    ctx.restore();
+    ctx.strokeStyle = "#5d4423"; ctx.strokeRect(lx - 6, ly - 8, 12, 15);
+  }
+  /* head + wide hat + scarf */
+  ctx.fillStyle = "#f2c49b";
+  ctx.beginPath(); ctx.arc(1, -38, 11, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#5d3a22";
+  ctx.beginPath(); ctx.arc(-2, -41, 10, Math.PI * 0.75, Math.PI * 1.85); ctx.fill();
+  ctx.fillStyle = hat;
+  ctx.beginPath(); ctx.ellipse(1, -46, 20, 6, -0.06, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1, -50, 11, 8, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = "#c94f4f"; ctx.fillRect(-10, -49, 22, 4);
+  ctx.fillStyle = "#e8a33d";
+  ctx.beginPath(); ctx.moveTo(-8, -29); ctx.lineTo(10, -29); ctx.lineTo(2, -18); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#2b2118";
+  ctx.beginPath(); ctx.arc(7, -38, 1.9, 0, TAU); ctx.fill();
+  ctx.restore();
+  if (name) {
+    ctx.font = "bold 15px Georgia"; ctx.textAlign = "center";
+    const w = ctx.measureText(name).width + 22;
+    ctx.fillStyle = "rgba(16,22,40,0.72)";
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - 92 * s - bob, w, 26, 8); ctx.fill();
+    ctx.fillStyle = isPlayer ? "#ffd98a" : "#eaf2ff";
+    ctx.fillText(name, x, y - 74 * s - bob);
+  }
+}
+function drawAlpaca(x, y, dir, walk, col, saddle) {
+  const flip = Math.cos(dir) < 0 ? -1 : 1;
+  const bob = Math.abs(Math.sin(walk)) * 3.5;
+  shadow(x + 8, y + 30, 42, 11);
+  ctx.save(); ctx.translate(x, y - bob); ctx.scale(flip, 1);
+  /* legs */
+  ctx.strokeStyle = "#7a6248"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  const sw = Math.sin(walk) * 13;
+  for (const [lx, ph] of [[-26, 0], [-15, Math.PI], [20, Math.PI], [30, 0]]) {
+    ctx.beginPath(); ctx.moveTo(lx, 12);
+    ctx.lineTo(lx + Math.sin(walk + ph) * 11, 32); ctx.stroke();
+  }
+  /* fluffy body: overlapping wool puffs */
+  ctx.fillStyle = col;
+  for (let i = 0; i < 9; i++) {
+    const px = -34 + i * 9, py = -8 + Math.sin(i * 2.1) * 7;
+    ctx.beginPath(); ctx.arc(px, py, 19 - Math.abs(i - 4) * 1.1, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(0,0,0,0.10)";
+  ctx.beginPath(); ctx.ellipse(0, 8, 42, 15, 0, 0, Math.PI); ctx.fill();
+  if (saddle) {
+    ctx.fillStyle = "#c94f4f"; ctx.fillRect(-19, -30, 38, 17);
+    ctx.fillStyle = "#ffd98a"; ctx.fillRect(-19, -30, 38, 5);
+    ctx.fillStyle = "#8a5a2e"; ctx.fillRect(-13, -36, 26, 10);
+    ctx.fillStyle = "#a87f52"; ctx.fillRect(-44, -26, 15, 19);   // panniers
+    ctx.fillRect(29, -26, 15, 19);
+    ctx.strokeStyle = "#6b4a2e"; ctx.lineWidth = 2;
+    ctx.strokeRect(-44, -26, 15, 19); ctx.strokeRect(29, -26, 15, 19);
+  }
+  /* long neck + head + ears + fringe */
+  ctx.strokeStyle = col; ctx.lineWidth = 17;
+  ctx.beginPath(); ctx.moveTo(34, -12); ctx.quadraticCurveTo(48, -38, 50, -58); ctx.stroke();
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.ellipse(56, -62, 15, 11, 0.25, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(48, -76, 12, 9, 0, 0, TAU); ctx.fill();  // fringe
+  ctx.fillStyle = "#e8c8a8";
+  ctx.beginPath(); ctx.ellipse(66, -58, 8, 6.5, 0.25, 0, TAU); ctx.fill();
+  ctx.fillStyle = col;
+  for (const ex of [40, 52]) {
+    ctx.beginPath(); ctx.moveTo(ex, -78); ctx.lineTo(ex + 3, -94); ctx.lineTo(ex + 8, -77);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#2b2118";
+  ctx.beginPath(); ctx.arc(57, -64, 2.6, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "#8a6a4a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(67, -56, 4, 0.2, 2.4); ctx.stroke();
+  /* tail puff */
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(-46, -16 + Math.sin(walk * 1.4) * 3, 10, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawWolf(w) {
+  const flip = Math.cos(w.dir || 0) < 0 ? -1 : 1;
+  shadow(w.x + 5, w.y + 18, 30, 8);
+  ctx.save(); ctx.translate(w.x, w.y); ctx.scale(flip, 1);
+  ctx.strokeStyle = "#4c4c58"; ctx.lineWidth = 6; ctx.lineCap = "round";
+  const sw = Math.sin(tick * 11 + w.ph) * 9;
+  for (const [lx, ph] of [[-18, 0], [-9, Math.PI], [14, Math.PI], [22, 0]]) {
+    ctx.beginPath(); ctx.moveTo(lx, 6); ctx.lineTo(lx + Math.sin(tick * 11 + w.ph + ph) * 8, 20); ctx.stroke();
+  }
+  ctx.fillStyle = "#5d5d6e";
+  ctx.beginPath(); ctx.ellipse(0, -4, 33, 15, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#4c4c58";
+  ctx.beginPath(); ctx.ellipse(-4, -13, 26, 10, 0, Math.PI, 0); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(34, -13, 14, 10, 0.3, 0, TAU); ctx.fill();   // head
+  ctx.fillStyle = "#3d3d4a";
+  ctx.beginPath(); ctx.moveTo(44, -10); ctx.lineTo(58, -6); ctx.lineTo(44, -1); ctx.closePath(); ctx.fill();
+  for (const ex of [26, 36]) {
+    ctx.beginPath(); ctx.moveTo(ex, -21); ctx.lineTo(ex + 3, -33); ctx.lineTo(ex + 8, -20);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = "#4c4c58"; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(-30, -8);
+  ctx.quadraticCurveTo(-48, -16 + sw * 0.4, -52, -2); ctx.stroke();
+  ctx.fillStyle = "#ffb84d";
+  ctx.beginPath(); ctx.arc(38, -15, 2.6, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawPickups(vx, vy, vw, vh) {
+  for (const d of DUST) {
+    if (d.got || d.x < vx - 60 || d.x > vx + vw + 60 || d.y < vy - 60 || d.y > vy + vh + 60) continue;
+    const bob = Math.sin(tick * 2.6 + d.ph) * 7;
+    const g = ctx.createRadialGradient(d.x, d.y - 22 + bob, 2, d.x, d.y - 22 + bob, 52);
+    g.addColorStop(0, "rgba(255,220,120,0.75)"); g.addColorStop(1, "rgba(255,220,120,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y - 22 + bob, 52, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(d.x, d.y - 22 + bob); ctx.rotate(tick * 1.8 + d.ph);
+    ctx.fillStyle = "#ffd24d"; ctx.strokeStyle = "#b57f1e"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU, r = i % 2 ? 6 : 15;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  for (const h of HERBS) {
+    if (h.got || h.x < vx - 40 || h.x > vx + vw + 40 || h.y < vy - 40 || h.y > vy + vh + 40) continue;
+    ctx.strokeStyle = "#2e7d46"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath(); ctx.moveTo(h.x, h.y);
+      ctx.quadraticCurveTo(h.x + i * 9, h.y - 14, h.x + i * 13, h.y - 22); ctx.stroke();
+    }
+    ctx.fillStyle = "#c9a8ff";
+    ctx.beginPath(); ctx.arc(h.x, h.y - 25, 6, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#fff3b0";
+    ctx.beginPath(); ctx.arc(h.x, h.y - 25, 2.6, 0, TAU); ctx.fill();
+  }
+}
+function drawAtmosphere(sw, sh) {
+  const dn = dayness();
+  /* dawn / dusk warmth, then night */
+  const warm = clamp(1 - Math.abs(dn - 0.35) / 0.35, 0, 1) * (clockH > 5 && clockH < 21 ? 1 : 0);
+  if (warm > 0.03) {
+    ctx.fillStyle = "rgba(255,140,70," + (warm * 0.16) + ")";
+    ctx.fillRect(0, 0, sw, sh);
+  }
+  if (dn < 0.62) {
+    ctx.fillStyle = "rgba(10,16,48," + ((0.62 - dn) * 0.78) + ")";
+    ctx.fillRect(0, 0, sw, sh);
+    /* stars + comet */
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    for (let i = 0; i < 130; i++) {
+      const sx = (i * 173.3) % sw, sy = (i * 97.7) % (sh * 0.62);
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(tick * 1.6 + i));
+      ctx.globalAlpha = tw * (0.62 - dn) * 1.5;
+      ctx.fillRect(sx, sy, 2.2, 2.2);
+    }
+    ctx.globalAlpha = 1;
+    const cx = sw * 0.78, cy = sh * 0.14;
+    const cg = ctx.createLinearGradient(cx, cy, cx - 240, cy - 74);
+    cg.addColorStop(0, "rgba(200,240,255,0.95)"); cg.addColorStop(1, "rgba(200,240,255,0)");
+    ctx.strokeStyle = cg; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - 240, cy - 74); ctx.stroke();
+    ctx.save(); ctx.shadowColor = "#c8f0ff"; ctx.shadowBlur = 26;
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.font = "italic 15px Georgia"; ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(220,240,255,0.9)";
+    ctx.fillText("☄ the comet returns", cx - 40, cy + 34);
+    /* moon */
+    ctx.fillStyle = "#f6ecd7";
+    ctx.beginPath(); ctx.arc(sw * 0.13, sh * 0.13, 26, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(10,16,48,0.92)";
+    ctx.beginPath(); ctx.arc(sw * 0.13 + 13, sh * 0.13 - 7, 22, 0, TAU); ctx.fill();
+  }
+  if (raining) {
+    ctx.strokeStyle = "rgba(180,220,255,0.55)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < 190; i++) {
+      const rx = (i * 211.7 + tick * 620) % (sw + 120) - 60;
+      const ry = (i * 149.3 + tick * 980) % (sh + 60) - 30;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 7, ry + 24);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(60,80,110,0.18)"; ctx.fillRect(0, 0, sw, sh);
+  }
+}
+function drawMapInto(g, w, h, parchment) {
+  const sx = w / W, sy = h / H;
+  g.fillStyle = parchment ? "#e8d5ae" : "#2e5d3a";
+  g.fillRect(0, 0, w, h);
+  const blobs = [[0, 0, 1350, 700, parchment ? "#f4f0e2" : "#dfeaf2"],
+    [1950, 850, 1250, 1000, parchment ? "#ecd3a0" : "#d9b878"],
+    [650, 1050, 900, 800, parchment ? "#b8cc96" : "#4a8a58"]];
+  for (const [x, y, bw, bh, c] of blobs) {
+    g.fillStyle = c;
+    g.beginPath(); g.ellipse((x + bw / 2) * sx, (y + bh / 2) * sy, bw / 2 * sx, bh / 2 * sy, 0, 0, TAU);
+    g.fill();
+  }
+  const line = (pts, width, style, dash) => {
+    g.strokeStyle = style; g.lineWidth = width; g.lineJoin = "round"; g.lineCap = "round";
+    g.setLineDash(dash || []);
+    g.beginPath(); g.moveTo(pts[0][0] * sx, pts[0][1] * sy);
+    for (const p of pts.slice(1)) g.lineTo(p[0] * sx, p[1] * sy);
+    g.stroke(); g.setLineDash([]);
+  };
+  line(RIVER, Math.max(3, w * 0.012), "#5aa8d8");
+  for (const road of [ROAD, ROAD_NORTH, ROAD_WEST])
+    line(road, Math.max(2, w * 0.007), parchment ? "#b08d55" : "#dcbf92");
+  const q = QUESTS[questIdx];
+  if (q) line([[P.x, P.y], [q.tx, q.ty]], Math.max(2.5, w * 0.008), "#e8a33d", [9, 7]);
+  g.textAlign = "center";
+  for (const b of BEACONS) {
+    g.fillStyle = b.lit ? "#ffb84d" : (parchment ? "#8a7a68" : "#c9c9c9");
+    g.font = "bold " + Math.max(13, w * 0.026) + "px Georgia";
+    g.fillText("✦", b.x * sx, b.y * sy + 5);
+  }
+  for (const L of LANDMARKS) {
+    g.fillStyle = parchment ? "#5d4423" : "#ffffff";
+    g.font = "bold " + Math.max(12, w * 0.024) + "px Georgia";
+    g.fillText(L.icon, L.x * sx, L.y * sy + 5);
+    if (parchment) {
+      g.font = "italic " + Math.max(12, w * 0.021) + "px Georgia";
+      g.fillText(L.name, L.x * sx, L.y * sy + Math.max(24, w * 0.042));
+    }
+  }
+  if (q) {
+    g.save(); g.translate(q.tx * sx, q.ty * sy); g.rotate(Math.PI / 4);
+    g.fillStyle = "#ffd24d"; g.strokeStyle = "#8a5a1e"; g.lineWidth = 2;
+    const r = Math.max(7, w * 0.014);
+    g.fillRect(-r, -r, r * 2, r * 2); g.strokeRect(-r, -r, r * 2, r * 2);
+    g.restore();
+  }
+  /* the courier, with a facing wedge */
+  g.save(); g.translate(P.x * sx, P.y * sy);
+  g.fillStyle = "rgba(255,210,77,0.35)";
+  g.beginPath(); g.moveTo(0, 0);
+  g.arc(0, 0, Math.max(22, w * 0.045), P.dir - 0.55, P.dir + 0.55);
+  g.closePath(); g.fill();
+  g.fillStyle = "#ffffff"; g.strokeStyle = "#c94f4f"; g.lineWidth = 3;
+  g.beginPath(); g.arc(0, 0, Math.max(6, w * 0.012), 0, TAU); g.fill(); g.stroke();
+  g.restore();
+  g.fillStyle = parchment ? "#5d4423" : "#ffe9bb";
+  g.font = "bold " + Math.max(12, w * 0.024) + "px Georgia";
+  g.fillText("N ↑", w - Math.max(30, w * 0.055), Math.max(22, w * 0.04));
+}
+
+function render() {
+  const sw = cv.width, sh = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#5d8a4a"; ctx.fillRect(0, 0, sw, sh);
+  const shx = shake > 0 ? (Math.random() - 0.5) * 9 : 0;
+  const shy = shake > 0 ? (Math.random() - 0.5) * 9 : 0;
+  ctx.translate(sw / 2 + shx, sh / 2 + shy);
+  ctx.scale(cam.zoom, cam.zoom);
+  ctx.translate(-cam.x, -cam.y);
+  const vw = sw / cam.zoom + 260, vh = sh / cam.zoom + 260;
+  const vx = cam.x - vw / 2, vy = cam.y - vh / 2;
+  drawTerrain(vx, vy, vw, vh);
+  /* valley rim: a ring of far hills so the world feels held */
+  ctx.fillStyle = "rgba(70,100,80,0.85)";
+  for (let x = 0; x <= W; x += 190) {
+    ctx.beginPath(); ctx.ellipse(x, 6, 150, 74, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 90, H - 6, 150, 74, 0, 0, TAU); ctx.fill();
+  }
+  for (let y = 0; y <= H; y += 190) {
+    ctx.beginPath(); ctx.ellipse(6, y, 74, 150, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(W - 6, y + 90, 74, 150, 0, 0, TAU); ctx.fill();
+  }
+  drawLandmarks();
+  for (const t of TENTS) {
+    shadow(t.x + 8, t.y + 30, 52, 13);
+    ctx.fillStyle = t.c;
+    ctx.beginPath(); ctx.moveTo(t.x - 52, t.y + 30); ctx.lineTo(t.x, t.y - 44);
+    ctx.lineTo(t.x + 52, t.y + 30); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.beginPath(); ctx.moveTo(t.x, t.y - 44); ctx.lineTo(t.x + 52, t.y + 30);
+    ctx.lineTo(t.x + 8, t.y + 30); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#4a3826";
+    ctx.beginPath(); ctx.moveTo(t.x - 13, t.y + 30); ctx.lineTo(t.x, t.y - 8);
+    ctx.lineTo(t.x + 13, t.y + 30); ctx.closePath(); ctx.fill();
+  }
+  drawPickups(vx, vy, vw, vh);
+  /* y-sorted entities so the courier passes behind trees and roofs */
+  const ents = [];
+  for (const t of TREES) if (t.x > vx - 90 && t.x < vx + vw + 90 && t.y > vy - 90 && t.y < vy + vh + 140)
+    ents.push({ y: t.y, f: () => drawTree(t) });
+  for (const r of ROCKS) if (r.x > vx - 60 && r.x < vx + vw + 60 && r.y > vy - 60 && r.y < vy + vh + 60)
+    ents.push({ y: r.y, f: () => {
+      shadow(r.x + 5, r.y + 8 * r.s, 24 * r.s, 8 * r.s);
+      ctx.fillStyle = "#9aa4ae";
+      ctx.beginPath(); ctx.ellipse(r.x, r.y, 24 * r.s, 16 * r.s, r.a, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#c3ccd4";
+      ctx.beginPath(); ctx.ellipse(r.x - 6 * r.s, r.y - 6 * r.s, 14 * r.s, 9 * r.s, r.a, 0, TAU); ctx.fill();
+    } });
+  for (const h of HOUSES) ents.push({ y: h.y + h.h / 2, f: () => drawHouse(h) });
+  for (const s of STALLS) ents.push({ y: s.y + 28, f: () => drawStall(s) });
+  for (const b of BEACONS) ents.push({ y: b.y + 36, f: () => drawBeacon(b) });
+  for (const al of ALPACAS) ents.push({ y: al.y + 30, f: () => drawAlpaca(al.x, al.y, al.dir, tick * 6 + al.ph, al.c, false) });
+  for (const w of WOLVES) ents.push({ y: w.y + 18, f: () => drawWolf(w) });
+  for (const n of NPCS) ents.push({ y: n.y + 24, f: () =>
+    drawPerson(n.x, n.y, Math.sin(tick * 0.7 + n.x) * 0.8, tick * 2.2 + n.x, n.col, n.hat, 0.98, n.name, false) });
+  if (!P.riding) ents.push({ y: mount.y + 30, f: () => {
+    drawAlpaca(mount.x, mount.y, mount.dir, mount.walk, "#f3e3bd", true);
+    ctx.font = "bold 15px Georgia"; ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(16,22,40,0.72)";
+    ctx.beginPath(); ctx.roundRect(mount.x - 66, mount.y - 128, 132, 26, 8); ctx.fill();
+    ctx.fillStyle = "#ffe9bb"; ctx.fillText("♞ Pacha — press F", mount.x, mount.y - 110);
+  } });
+  ents.push({ y: P.y + 30, f: () => {
+    if (P.riding) {
+      drawAlpaca(P.x, P.y + 16, P.dir, P.walk, "#f3e3bd", true);
+      drawPerson(P.x, P.y - 30, P.dir, 0, "#2a7d8f", "#e8a33d", 1.02, "You · Courier of Nine Lanterns", true);
+    } else {
+      drawPerson(P.x, P.y, P.dir, P.walk, "#2a7d8f", "#e8a33d", 1.08, "You · Courier of Nine Lanterns", true);
+    }
+  } });
+  ents.sort((a, b) => a.y - b.y);
+  for (const e of ents) e.f();
+  /* gallop dust + speed streaks */
+  const spd = Math.hypot(P.vx, P.vy);
+  if (spd > 240) {
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    for (let i = 0; i < 12; i++) {
+      const a = Math.atan2(P.vy, P.vx) + Math.PI + (i - 6) * 0.09;
+      const r0 = 60 + (i % 4) * 26, r1 = r0 + 66;
+      ctx.beginPath();
+      ctx.moveTo(P.x + Math.cos(a) * r0, P.y + Math.sin(a) * r0 * 0.7);
+      ctx.lineTo(P.x + Math.cos(a) * r1, P.y + Math.sin(a) * r1 * 0.7);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(220,200,160,0.5)";
+    for (let i = 0; i < 8; i++) {
+      const back = P.speedTrail[Math.max(0, P.speedTrail.length - 3 - i * 3)];
+      if (back) { ctx.beginPath(); ctx.arc(back.x, back.y + 26, 9 + i * 3.4, 0, TAU); ctx.fill(); }
+    }
+  }
+  if (pulse) {
+    ctx.strokeStyle = "rgba(255,220,130," + clamp(pulse.a, 0, 1) + ")";
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(pulse.x, pulse.y, pulse.r, pulse.r * 0.62, 0, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(pulse.x, pulse.y, pulse.r * 0.72, pulse.r * 0.45, 0, 0, TAU); ctx.stroke();
+  }
+  /* cloud shadows drifting over the valley */
+  ctx.fillStyle = "rgba(30,45,60,0.13)";
+  for (const c of CLOUDS) {
+    if (c.x < vx - c.s || c.x > vx + vw + c.s || c.y < vy - c.s || c.y > vy + vh + c.s) continue;
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, c.s, c.s * 0.42, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(c.x + c.s * 0.5, c.y + 18, c.s * 0.62, c.s * 0.3, 0, 0, TAU); ctx.fill();
+  }
+  /* fireflies in the grove and at night */
+  if (dayness() < 0.55) {
+    for (const f of FIREFLIES) {
+      if (f.x < vx || f.x > vx + vw || f.y < vy || f.y > vy + vh) continue;
+      const fx = f.x + Math.sin(tick * 0.9 + f.ph) * 26;
+      const fy = f.y + Math.cos(tick * 1.2 + f.ph) * 18;
+      ctx.save(); ctx.shadowColor = "#ffe98a"; ctx.shadowBlur = 12;
+      ctx.fillStyle = "rgba(255,240,160," + (0.45 + 0.55 * Math.abs(Math.sin(tick * 2 + f.ph))) + ")";
+      ctx.beginPath(); ctx.arc(fx, fy, 3, 0, TAU); ctx.fill(); ctx.restore();
+    }
+  }
+  /* lantern glow around the courier after dark */
+  if (dayness() < 0.6) {
+    const g = ctx.createRadialGradient(P.x, P.y - 10, 20, P.x, P.y - 10, 320);
+    g.addColorStop(0, "rgba(255,205,110,0.34)"); g.addColorStop(1, "rgba(255,205,110,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y - 10, 320, 0, TAU); ctx.fill();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  drawAtmosphere(sw, sh);
+  drawMapInto(mini, 456, 344, false);
+  if (mapOpen) drawMapInto(big, 880, 560, true);
+}
+
+/* ---------------- screenshot poses (?shot=1..4) ----------------
+   Real renders of the game itself, posed at four story beats so the
+   entry screenshots show map, route, riding, market and night. */
+function setQuest(i) {
+  questIdx = i;
+  const q = QUESTS[i];
+  if (q) {
+    document.getElementById("questName").textContent = q.name;
+    document.getElementById("questDesc").textContent = q.desc;
+  }
+}
+function pose(shot) {
+  if (shot === 1) {            // dawn overview, parchment map open
+    P.x = 1240; P.y = 1040; P.dir = -0.5; clockH = 7.3;
+    mount.x = 1305; mount.y = 1085;
+    mapOpen = true;
+    document.getElementById("bigmap").style.display = "flex";
+    toast("◆ Follow the golden route to the Lantern Market", 99);
+  } else if (shot === 2) {     // galloping the east road at midday
+    setQuest(1); BEACONS[3].lit = true;
+    P.x = 2060; P.y = 1130; P.dir = 0.08; P.riding = true;
+    P.vx = 425; P.vy = 34; clockH = 11.2; P.dust = 5;
+    document.getElementById("bagDust").textContent = "× 5";
+    document.getElementById("bagRide").textContent = "riding!";
+    document.getElementById("bagParcel").textContent = "× 0";
+    for (let i = 0; i < 26; i++) P.speedTrail.push({ x: P.x - i * 15, y: P.y - i * 1.2, a: 425 });
+    toast("♞ Galloping to the Oasis Beacon — Shift to gallop", 99);
+  } else if (shot === 3) {     // market bustle + dialogue
+    setQuest(1); BEACONS[3].lit = true;
+    P.x = 1500; P.y = 1246; P.dir = -0.9; clockH = 16.6; P.dust = 6;
+    mount.x = 1396; mount.y = 1296; mount.dir = -0.4;
+    document.getElementById("bagDust").textContent = "× 6";
+    document.getElementById("bagParcel").textContent = "× 0";
+    showDialog(NPCS[2]);
+  } else if (shot === 4) {     // night: lighthouse beam, beacons lit
+    setQuest(3);
+    for (const b of BEACONS) b.lit = true;
+    P.x = 2706; P.y = 612; P.dir = -1.05; P.riding = true;
+    clockH = 21.4; P.dust = 9; P.hp = 78;
+    document.getElementById("bagDust").textContent = "× 9";
+    document.getElementById("bagRide").textContent = "riding!";
+    document.getElementById("bagParcel").textContent = "× 0";
+    toast("✦ Four beacons burn — ride south to the Observatory", 99);
+  }
+  cam.x = P.x; cam.y = shot === 4 ? P.y - 150 : P.y;
+  cam.zoom = P.riding ? 0.92 : 1.04;
+  updateHUD();
+}
+
+/* ---------------- boot + main loop ---------------- */
+function resize() {
+  cv.width = innerWidth; cv.height = innerHeight;
+}
+addEventListener("resize", resize);
+resize();
+const shotParam = new URLSearchParams(location.search).get("shot");
+if (shotParam) pose(parseInt(shotParam, 10));
+else toast("✦ Welcome, courier — WASD to walk, F to ride Pacha, M for the map", 5);
+let last = performance.now();
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05);
+  last = now;
+  if (!mapOpen || shotParam) update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
